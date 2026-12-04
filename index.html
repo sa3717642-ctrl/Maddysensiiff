@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MADDY SENSI Generator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#080b13;color:#f4f6ff;font-family:Arial,sans-serif}
+.wrap{max-width:540px;margin:12px auto;background:#121827;border:1px solid #303b53;border-radius:20px;padding:20px;box-shadow:0 16px 50px #0008}
+header{text-align:center}h1{margin:4px 0;color:#ff405b;letter-spacing:3px;font-size:30px}header p,.muted{color:#aab5ca;font-size:12px}
+label{display:block;margin:14px 0 6px;font-size:13px;color:#dce4f5}
+input,select{width:100%;padding:13px;background:#0a1020;border:1px solid #34405b;border-radius:10px;color:#fff;font-size:15px}
+button{border:0;border-radius:11px;padding:14px;background:linear-gradient(90deg,#ff304f,#ff7548);color:white;font-weight:800;font-size:15px;width:100%;margin-top:18px}
+#output{display:none;margin-top:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font-size:11px;color:#ff8394}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.tile{background:#0a1020;border:1px solid #303b53;border-radius:10px;padding:12px}.tile small{display:block;color:#aab5ca}.tile b{font-size:25px}
+.panel{background:#0a1020;border:1px solid #303b53;border-radius:12px;padding:13px;margin-top:14px}
+.secondary{background:#28344d;margin-top:9px}.adjust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adjust button{margin-top:8px;background:#28344d}
+.note{font-size:11px;color:#9eabc2;line-height:1.5;margin-top:13px}
+</style></head>
+<body><main class="wrap">
+<header><h1>MADDY SENSI</h1><p>PERSONAL FREE FIRE SENSITIVITY GENERATOR</p></header>
+<label>Device name</label><input id="device" value="Realme C30S" placeholder="Enter phone model">
+<label>RAM</label><select id="ram"><option>2 GB</option><option selected>4 GB</option><option>6 GB</option><option>8 GB</option><option>12 GB</option><option>16 GB</option></select>
+<label>Game</label><select id="game"><option>Free Fire</option><option>Free Fire MAX</option><option>Free Fire India</option></select>
+<label>Play style</label><select id="style"><option value="rusher">Rusher / Drag</option><option value="sniper">Sniper</option><option value="balanced" selected>Balanced</option><option value="support">Support</option></select>
+<label>Finger setup</label><select id="fingers"><option value="2">2 Fingers</option><option value="3">3 Fingers</option><option value="4">4 Fingers</option><option value="5">5 Fingers</option></select>
+<label>Current DPI (optional)</label><input id="dpi" type="number" min="300" max="800" placeholder="Example: 508">
+<button onclick="makeSensi()">GENERATE MY SENSI</button>
+<section id="output">
+<div class="top"><b id="profile"></b><span class="tag">0–200 scale</span></div>
+<div class="grid" id="numbers"></div>
+<div class="panel"><b>Fine-tune your aim</b><p class="muted">Training ground mein test karne ke baad apna result select karo:</p>
+<div class="adjust"><button onclick="calibrate(5)">Aim chest par rukta hai</button><button onclick="calibrate(-5)">Aim head ke upar jaata hai</button></div>
+<p class="muted" id="calibration"></p></div>
+<button class="secondary" onclick="copySensi()">COPY ALL SETTINGS</button>
+<p class="note">Values are calculated suggestions, not guaranteed headshots or official Garena settings. Generator game se connect nahi hota aur settings automatically apply nahi karta. Training mode mein test karke apne control ke hisaab se adjust karo.</p>
+</section>
+</main>
+<script>
+let current=[],details='';
+function makeSensi(){
+ const device=document.getElementById('device').value.trim()||'My device';
+ const ram=parseInt(document.getElementById('ram').value);
+ const style=document.getElementById('style').value;
+ const fingers=parseInt(document.getElementById('fingers').value);
+ const dpi=parseInt(document.getElementById('dpi').value)||508;
+ let hash=0;for(const ch of device.toLowerCase())hash=(hash*31+ch.charCodeAt(0))>>>0;
+ const ramAdj=ram<=2?-8:ram===4?-3:ram>=8?4:0;
+ const fingerAdj={2:-4,3:0,4:4,5:5}[fingers];
+ const styleAdj={rusher:12,sniper:-12,balanced:0,support:-5}[style];
+ const dpiAdj=Math.max(-6,Math.min(6,Math.round((dpi-508)/25)));
+ const base=Math.max(115,Math.min(195,168+ramAdj+fingerAdj+styleAdj+dpiAdj+(hash%7-3)));
+ current=[base,base-5,base-14,base-24,Math.max(55,base-78),Math.min(200,base+4)];
+ render(device,ram,style,fingers,dpi);
+}
+function render(device,ram,style,fingers,dpi){
+ const names=['General','Red Dot','2X Scope','4X Scope','Sniper Scope','Free Look'];
+ document.getElementById('profile').textContent=device+' • '+ram+' • '+fingers+' fingers';
+ document.getElementById('numbers').innerHTML=names.map((n,i)=>`<div class="tile"><small>${n}</small><b>${current[i]}</b></div>`).join('');
+ details=`MADDY SENSI\\nDevice: ${device}\\nRAM: ${ram}\\nPlay style: ${style}\\nFingers: ${fingers}\\nDPI: ${dpi}\\n\\n`+names.map((n,i)=>n+': '+current[i]).join('\\n');
+ document.getElementById('output').style.display='block';
+ document.getElementById('calibration').textContent='Calibration se pehle generated values.';
+}
+function calibrate(delta){
+ current=current.map((v,i)=>Math.max(0,Math.min(200,v+(i===4?Math.round(delta/2):delta))));
+ const names=['General','Red Dot','2X Scope','4X Scope','Sniper Scope','Free Look'];
+ document.getElementById('numbers').innerHTML=names.map((n,i)=>`<div class="tile"><small>${n}</small><b>${current[i]}</b></div>`).join('');
+ details=details.replace(/(General|Red Dot|2X Scope|4X Scope|Sniper Scope|Free Look): \\d+/g,'');
+ details=details.trim()+'\\n\\n'+names.map((n,i)=>n+': '+current[i]).join('\\n');
+ document.getElementById('calibration').textContent=delta>0?'Values thodi increase ki gayi hain.':'Values thodi decrease ki gayi hain.';
+}
+function copySensi(){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(details).then(()=>alert('Copied!')).catch(()=>alert('Copy unavailable on this browser.'))}else alert('Clipboard not supported in this browser.')}
+</script></body></html>
